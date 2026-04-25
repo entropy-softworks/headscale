@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/mail"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -112,13 +113,14 @@ func (u *User) StringID() string {
 }
 
 // PolicyEqual reports whether the policy would resolve both users the same
-// way: the same row, and the same name, email, and provider identity that
-// user aliases match on.
+// way: the same row, the same name, email, and provider identity that
+// user aliases match on, and the same OIDC groups that group aliases match on.
 func (u *User) PolicyEqual(o *User) bool {
 	return u.ID == o.ID &&
 		u.Name == o.Name &&
 		u.Email == o.Email &&
-		u.ProviderIdentifier == o.ProviderIdentifier
+		u.ProviderIdentifier == o.ProviderIdentifier &&
+		slices.Equal(u.Groups, o.Groups)
 }
 
 // TypedID returns a pointer to the user's ID as a [UserID] type.
