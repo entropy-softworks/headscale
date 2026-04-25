@@ -64,6 +64,10 @@ func OIDCCallback(user, verb string) *elem.Element {
 				),
 			),
 			pageFooter(),
+			// Auto-close for install scripts that open the login URL in a browser.
+			// window.close() only works for tabs/windows opened via script; when
+			// a user visits the URL manually the call is a no-op (browser policy).
+			elem.Script(nil, elem.Raw("setTimeout(function(){window.close();},1500);")),
 		),
 	)
 }
