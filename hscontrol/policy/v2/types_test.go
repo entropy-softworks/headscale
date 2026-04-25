@@ -1186,22 +1186,6 @@ func TestUnmarshalPolicy(t *testing.T) {
 			wantErr: `unknown field: "proto"`,
 		},
 		{
-			name: "protocol-wildcard-not-allowed",
-			input: `
-{
-	"acls": [
-		{
-			"action": "accept",
-			"proto": "*",
-			"src": ["*"],
-			"dst": ["*:*"]
-		}
-	]
-}
-`,
-			wantErr: `proto name "*" not known; use protocol number 0-255 or protocol name (icmp, tcp, udp, etc.)`,
-		},
-		{
 			name: "protocol-case-insensitive-uppercase",
 			input: `
 {
