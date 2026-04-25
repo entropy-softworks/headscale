@@ -78,6 +78,14 @@ nodes.peer.imports = [ inputs.headscale.nixosModules.testkit-peer ];
 See `nix/README.md` for the full contract, recipes for tsnet and non-Go
 clients, and how to run the same setup without Nix.
 
+### OIDC groups in ACLs
+
+`oidc.groups.enabled: true` makes Headscale persist the OIDC `groups` claim on each user at login
+and resolve it from ACL `group:<name>` rules. A user matches `group:foo` if listed under it in
+`policy.hujson` or if their persisted IdP groups claim contains `foo`. `oidc.groups.claim`
+overrides the default claim name (e.g. AWS Cognito's `cognito:groups`). Default off; opt-in.
+[#3216](https://github.com/juanfont/headscale/pull/3216)
+
 ### BREAKING
 
 #### Database
@@ -121,6 +129,7 @@ clients, and how to run the same setup without Nix.
 - `derp.paths` files may be Tailscale JSON or HuJSON DERP maps as well as YAML
 - `dns.extra_records_path` files may be HuJSON or YAML as well as JSON
 - A `derp.paths` region set to `null` removes that region again, as documented
+- Persist OIDC `groups` claim on User and resolve it from ACL `group:` rules; opt-in via `oidc.groups.enabled` (default off), claim name configurable via `oidc.groups.claim` [#3216](https://github.com/juanfont/headscale/pull/3216)
 
 ## 0.29.4 (2026-09-23)
 
