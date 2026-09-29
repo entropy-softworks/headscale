@@ -1,7 +1,6 @@
 package state
 
 import (
-	"errors"
 	"fmt"
 	"time"
 
@@ -202,14 +201,9 @@ func (s *State) DeleteSCIMUser(uid types.UserID) ([]change.Change, error) {
 	}
 
 	// The user is gone: forget their suspension too.
-	suspended, err := hsdb.ListSuspendedUserIDs(s.db.DB)
-	if err != nil {
-		return changes, err
-	}
+	err = s.syncSuspendedUsers()
 
-	s.nodeStore.SetSuspendedUsers(suspended)
-
-	return changes, nil
+	return changes, err
 }
 
 // FindUnlinkedSCIMUserByUserName returns the SCIM user, not yet linked to a
@@ -394,11 +388,9 @@ func (s *State) applyGroupMembershipChanges(users []types.UserID) (change.Change
 		return change.Change{}, nil
 	}
 
-	for _, uid := range users {
-		err := s.refreshNodeStoreUser(uid)
-		if err != nil && !errors.Is(err, hsdb.ErrUserNotFound) {
-			return change.Change{}, err
-		}
+	err := s.refreshNodeStoreUsers(users...)
+	if err != nil {
+		return change.Change{}, err
 	}
 
 	c, err := s.updatePolicyManagerUsers()
