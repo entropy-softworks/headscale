@@ -27,6 +27,9 @@ type User struct {
 	ProviderID    string    `json:"providerId"`
 	Provider      string    `json:"provider"`
 	ProfilePicURL string    `json:"profilePicUrl"`
+	// Groups holds memberships imported from the OIDC groups claim (or the
+	// configured equivalent) when oidc.groups.enabled is set.
+	Groups []string `json:"groups" nullable:"false"`
 }
 
 // userFromView converts a domain user into the v1 response shape, reading
@@ -48,5 +51,6 @@ func userFromView(u types.UserView) User {
 		ProviderID:    u.ProviderIdentifier().String,
 		Provider:      u.Provider(),
 		ProfilePicURL: u.ProfilePicURL(),
+		Groups:        append([]string{}, u.Groups().AsSlice()...),
 	}
 }

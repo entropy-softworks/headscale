@@ -282,6 +282,25 @@ WHERE tags IS NOT NULL AND tags != '[]' AND tags != '' AND tags != 'null'
 				},
 				Rollback: func(db *gorm.DB) error { return nil },
 			},
+			{
+				// Adds the users.groups column so the OIDC `groups` claim
+				// can be persisted and referenced from ACL `group:<name>`
+				// rules. Storage-only; whether the claim is actually read
+				// from the IdP is gated by the `oidc.groups.enabled`
+				// config flag, which defaults to off.
+				ID: "202609281200-user-oidc-groups",
+				Migrate: func(tx *gorm.DB) error {
+					if !tx.Migrator().HasColumn(&types.User{}, "groups") {
+						err := tx.Migrator().AddColumn(&types.User{}, "groups")
+						if err != nil {
+							return fmt.Errorf("adding groups column to users: %w", err)
+						}
+					}
+
+					return nil
+				},
+				Rollback: func(db *gorm.DB) error { return nil },
+			},
 		},
 	)
 
