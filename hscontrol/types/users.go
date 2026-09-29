@@ -398,6 +398,24 @@ type OIDCClaims struct {
 	Username          string              `json:"preferred_username,omitempty"`
 }
 
+// TrustedEmail returns the email the claims assert if a login may be
+// trusted with it: the provider verified it, or emailVerifiedRequired is
+// false, and it parses as an address. Otherwise it returns "". It is the
+// email [User.FromClaim] stores, and the only one a login may be matched to
+// a provisioned user by.
+func (c *OIDCClaims) TrustedEmail(emailVerifiedRequired bool) string {
+	if !c.EmailVerified && FlexibleBoolean(emailVerifiedRequired) {
+		return ""
+	}
+
+	_, err := mail.ParseAddress(c.Email)
+	if err != nil {
+		return ""
+	}
+
+	return c.Email
+}
+
 // Identifier returns a unique identifier string combining the [OIDCClaims.Iss] and [OIDCClaims.Sub] claims.
 // The format depends on whether [OIDCClaims.Iss] is a URL or not:
 // - For URLs: Joins the URL and sub path (e.g., "https://example.com/sub")
@@ -508,6 +526,26 @@ type OIDCUserInfo struct {
 	Picture           string              `json:"picture"`
 }
 
+// MergeUserInfo overrides the claims with those the userinfo response
+// carries, keeping the ID token's as a fallback. The email and its
+// email_verified flag are taken as a pair from one source: when userinfo
+// has an email, only its own flag vouches for it, never the ID token's,
+// which verified whatever email the ID token carried.
+func (c *OIDCClaims) MergeUserInfo(info *OIDCUserInfo) {
+	if info.Email != "" {
+		c.Email = info.Email
+		c.EmailVerified = info.EmailVerified
+	}
+
+	c.Username = cmp.Or(info.PreferredUsername, c.Username)
+	c.Name = cmp.Or(info.Name, c.Name)
+	c.ProfilePictureURL = cmp.Or(info.Picture, c.ProfilePictureURL)
+
+	if info.Groups != nil {
+		c.Groups = info.Groups
+	}
+}
+
 // FromClaim overrides a [User] from OIDC claims.
 // All fields will be updated, except for the ID.
 func (u *User) FromClaim(claims *OIDCClaims, emailVerifiedRequired bool) {
@@ -518,11 +556,8 @@ func (u *User) FromClaim(claims *OIDCClaims, emailVerifiedRequired bool) {
 		log.Debug().Caller().Err(err).Msgf("username %s is not valid", claims.Username)
 	}
 
-	if claims.EmailVerified || !FlexibleBoolean(emailVerifiedRequired) {
-		_, err = mail.ParseAddress(claims.Email)
-		if err == nil {
-			u.Email = claims.Email
-		}
+	if email := claims.TrustedEmail(emailVerifiedRequired); email != "" {
+		u.Email = email
 	}
 
 	// Get provider identifier
