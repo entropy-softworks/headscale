@@ -63,6 +63,7 @@ const (
 	OldUser       = "old.user"
 	NewUser       = "new.user"
 	UserSuspended = "user.suspended"
+	UserEmail     = "user.email"
 )
 
 // Identity-provider group fields.
@@ -73,6 +74,11 @@ const (
 	OIDCGroupsEnabled = "oidc.groups.enabled"
 	OIDCGroupsDomain  = "oidc.groups.domain"
 	OIDCGroupsClaim   = "oidc.groups.claim"
+	OIDCIdentifier    = "oidc.identifier"
+	SCIMLinkClaim     = "scim.link_claim"
+	SCIMLinkBy        = "scim.link_by"
+
+	OIDCEmailVerifiedRequired = "oidc.email_verified_required"
 )
 
 // PreAuthKey fields.
