@@ -55,7 +55,8 @@ func findUserByEmail(users []*clientv1.User, email string) *clientv1.User {
 // identity provider revokes it at the next login.
 //
 // The OIDC user logs in three times: without groups, as a member of
-// "Engineering", and without groups again. An anchor peer stays connected
+// "Engineering", and without groups again. An anchor peer, logged in first as
+// its own OIDC user, stays connected
 // throughout and inspects its own packet filter, where the OIDC user's IP can
 // only appear through the group-gated rule.
 func TestOIDCGroupsGrantAndRevokeAccess(t *testing.T) {
@@ -71,7 +72,10 @@ func TestOIDCGroupsGrantAndRevokeAccess(t *testing.T) {
 	spec := ScenarioSpec{
 		NodesPerUser: 1,
 		Users:        []string{anchorUser},
+		// The mock provider serves logins from this queue in order, and
+		// the scenario logs the anchor's node in through it first.
 		OIDCUsers: []mockoidc.MockUser{
+			oidcMockUser(anchorUser, true),
 			oidcMockUser(oidcUsername, true),
 			oidcMockUserWithGroups(oidcUsername, true, "Engineering"),
 			oidcMockUser(oidcUsername, true),
@@ -218,9 +222,10 @@ func TestOIDCGroupsDisabledDoesNotPersist(t *testing.T) {
 
 	const username = "engineer"
 
+	// The scenario logs the listed user's node in through the mock provider.
 	spec := ScenarioSpec{
 		NodesPerUser: 1,
-		Users:        []string{},
+		Users:        []string{username},
 		OIDCUsers: []mockoidc.MockUser{
 			oidcMockUserWithGroups(username, true, "engineering"),
 		},
