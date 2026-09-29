@@ -1,0 +1,18 @@
+# Release image for the entropy-softworks headscale fork, matching upstream's
+# ko-built image (.goreleaser.yml kos): distroless base, the binary at
+# /ko-app/headscale as the entrypoint, so `args: [serve]` works unchanged.
+#
+# The binaries are cross-compiled on the build host by
+# scripts/build-release-image.sh, with VCS information embedded (the context
+# excludes .git, so building inside the image would report version "dev").
+# The image therefore needs no emulation for either architecture: it only
+# copies the binary matching TARGETARCH.
+FROM gcr.io/distroless/base-debian13
+
+ARG TARGETARCH
+
+COPY linux-${TARGETARCH}/headscale /ko-app/headscale
+
+ENV PATH="/ko-app:${PATH}"
+
+ENTRYPOINT ["/ko-app/headscale"]

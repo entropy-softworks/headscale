@@ -58,3 +58,6 @@ __debug_bin
 node_modules/
 package-lock.json
 package.json
+
+# Release image archives from scripts/build-release-image.sh
+headscale-*.oci.tar
