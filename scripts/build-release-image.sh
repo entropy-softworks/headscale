@@ -57,9 +57,15 @@ layout="${dist}/layout"
 mkdir -p "${layout}"
 tar -xf "${out}" -C "${layout}"
 
-# The OCI archive's index.json points at the multi-arch index; push it with
-# its two manifests, then tag each architecture by digest.
+# The OCI archive's index.json is a one-entry wrapper around the multi-arch
+# index. `crane push --index` pushes the wrapper (and everything under it), so
+# point the version tag at the inner index -- the one whose manifests carry a
+# platform -- then tag each architecture by digest.
 crane push "${craneflags[@]}" --index "${layout}" "${repo}:${version}"
+inner="$(python3 -c "import json,sys; m=json.load(open(sys.argv[1]))['manifests']; print(m[0]['digest'] if len(m)==1 and m[0]['mediaType'].endswith('image.index.v1+json') else '')" "${layout}/index.json")"
+if [[ -n "${inner}" ]]; then
+	crane tag "${craneflags[@]}" "${repo}@${inner}" "${version}"
+fi
 
 for arch in amd64 arm64; do
 	digest="$(crane manifest "${craneflags[@]}" "${repo}:${version}" |
